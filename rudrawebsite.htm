@@ -1,0 +1,571 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Expense Tracker Pro</title>
+<style>
+*{box-sizing:border-box}
+:root{
+ --bg:#f3f5fa;--card:#fff;--text:#172033;
+ --muted:#64748b;--primary:#2563eb;--border:#e5e7eb;
+}
+body.dark{
+ --bg:#101827;--card:#1e293b;--text:#f8fafc;
+ --muted:#cbd5e1;--border:#334155;
+}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:#172554;color:white;padding:22px}
+header h1{margin:0 0 8px}
+.container{max-width:1150px;margin:25px auto;padding:15px}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-top:20px}
+.card{background:var(--card);padding:20px;border-radius:13px;box-shadow:0 3px 12px #0001;margin-bottom:18px}
+.amount{font-size:26px;font-weight:bold;margin-top:12px}
+.green{color:#16a34a}.red{color:#ef4444}.blue{color:#3b82f6}
+h2{margin-top:0}
+input,select,button{padding:12px;border:1px solid var(--border);border-radius:7px;font-size:14px}
+input,select{background:var(--card);color:var(--text);min-width:120px}
+button{background:var(--primary);color:white;border:0;cursor:pointer}
+button:hover{opacity:.85}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+form button{min-height:42px}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:13px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--muted)}
+.table-wrap{overflow-x:auto}
+.delete{background:#ef4444;padding:7px 10px}
+.edit{background:#0891b2;padding:7px 10px;margin-right:5px}
+.secondary{background:#475569}
+.small{font-size:13px;color:var(--muted)}
+.progress{height:12px;background:var(--border);border-radius:20px;overflow:hidden;margin-top:10px}
+.bar{height:100%;background:#2563eb;width:0%}
+.actions{display:flex;gap:5px}
+.hidden{display:none!important}
+#message{margin-top:10px;color:#16a34a}
+@media(max-width:600px){
+ header{padding:17px}
+ .container{padding:10px}
+ .amount{font-size:22px}
+ .card{padding:15px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="top">
+  <div>
+   <h1>💰 Smart Expense Tracker Pro</h1>
+   <p id="subtitle">Manage your money smartly</p>
+  </div>
+  <div class="controls">
+   <button class="secondary" onclick="toggleLanguage()" id="langBtn">हिंदी</button>
+   <button class="secondary" onclick="toggleDark()">🌙</button>
+  </div>
+ </div>
+</header>
+
+<div class="container">
+
+<div class="top">
+ <h2 id="dashboardTitle">Dashboard</h2>
+ <div class="controls">
+  <select id="currency" onchange="saveSettings()">
+   <option value="INR">₹ INR</option>
+   <option value="USD">$ USD</option>
+   <option value="EUR">€ EUR</option>
+   <option value="GBP">£ GBP</option>
+   <option value="AED">د.إ AED</option>
+   <option value="JPY">¥ JPY</option>
+   <option value="CAD">C$ CAD</option>
+   <option value="AUD">A$ AUD</option>
+   <option value="SAR">﷼ SAR</option>
+   <option value="NPR">रु NPR</option>
+  </select>
+  <button onclick="exportCSV()" id="exportBtn">Export CSV</button>
+  <button class="secondary" onclick="document.getElementById('importFile').click()" id="importBtn">Import CSV</button>
+  <input type="file" id="importFile" accept=".csv,text/csv" class="hidden" onchange="importCSV(event)">
+ </div>
+</div>
+
+<div class="cards">
+ <div class="card">
+  <h3 id="incomeLabel">Total Income</h3>
+  <div class="amount green" id="income">₹0</div>
+ </div>
+ <div class="card">
+  <h3 id="expenseLabel">Total Expenses</h3>
+  <div class="amount red" id="expense">₹0</div>
+ </div>
+ <div class="card">
+  <h3 id="balanceLabel">Balance</h3>
+  <div class="amount blue" id="balance">₹0</div>
+ </div>
+ <div class="card">
+  <h3 id="savingLabel">Savings Rate</h3>
+  <div class="amount" id="saving">0%</div>
+ </div>
+</div>
+
+<div class="card">
+ <h2 id="addTitle">➕ Add Transaction</h2>
+ <form id="form">
+  <input id="title" placeholder="Transaction Name" required maxlength="100">
+  <input id="amount" type="number" min="0.01" step="0.01" placeholder="Amount" required>
+  <select id="type">
+   <option value="income">Income</option>
+   <option value="expense">Expense</option>
+  </select>
+  <select id="category">
+   <option value="Other">Other</option>
+   <option value="Food">Food</option>
+   <option value="Shopping">Shopping</option>
+   <option value="Travel">Travel</option>
+   <option value="Bills">Bills</option>
+   <option value="Education">Education</option>
+   <option value="Health">Health</option>
+   <option value="Salary">Salary</option>
+   <option value="Business">Business</option>
+   <option value="Entertainment">Entertainment</option>
+  </select>
+  <input type="date" id="date" required>
+  <button type="submit" id="addBtn">Add Transaction</button>
+  <button type="button" class="secondary hidden" id="cancelEdit" onclick="cancelEditing()">Cancel Edit</button>
+ </form>
+ <div id="message"></div>
+</div>
+
+<div class="card">
+ <h2 id="budgetTitle">🎯 Monthly Budget</h2>
+ <form id="budgetForm">
+  <input type="number" id="budget" min="0" step="0.01" placeholder="Set Monthly Budget" required>
+  <button type="submit" id="budgetBtn">Save Budget</button>
+ </form>
+ <p id="budgetInfo" class="small">No budget set</p>
+ <div class="progress"><div class="bar" id="budgetBar"></div></div>
+</div>
+
+<div class="card">
+ <h2 id="reportTitle">📊 Reports</h2>
+ <div class="controls">
+  <select id="reportMonth" onchange="render()">
+   <option value="all">All Months</option>
+  </select>
+  <select id="reportYear" onchange="render()">
+   <option value="all">All Years</option>
+  </select>
+ </div>
+ <p id="reportIncome"></p>
+ <p id="reportExpense"></p>
+ <p id="reportBalance"></p>
+ <h3 id="categoryTitle">Expenses by Category</h3>
+ <div id="categoryReport"></div>
+</div>
+
+<div class="card">
+ <h2 id="historyTitle">📋 Transaction History</h2>
+ <div class="controls" style="margin-bottom:15px">
+  <input id="search" placeholder="Search transactions..." oninput="render()">
+  <select id="filterType" onchange="render()">
+   <option value="all">All Types</option>
+   <option value="income">Income</option>
+   <option value="expense">Expense</option>
+  </select>
+ </div>
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th id="nameHead">Name</th>
+     <th id="typeHead">Type</th>
+     <th id="catHead">Category</th>
+     <th id="dateHead">Date</th>
+     <th id="amountHead">Amount</th>
+     <th id="actionHead">Action</th>
+    </tr>
+   </thead>
+   <tbody id="list"></tbody>
+  </table>
+ </div>
+ <p id="empty" class="small"></p>
+</div>
+
+<div class="card">
+ <h2 id="dataTitle">⚙️ Data Management</h2>
+ <div class="controls">
+  <button class="secondary" onclick="backupData()" id="backupBtn">Backup JSON</button>
+  <button class="delete" onclick="clearAll()" id="clearBtn">Delete All Data</button>
+ </div>
+ <p class="small" id="dataInfo">Your data is saved in this browser.</p>
+</div>
+
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+let transactions=JSON.parse(localStorage.getItem("transactions")||"[]")
+ .filter(t=>t&&typeof t.title==="string"&&
+ Number.isFinite(Number(t.amount))&&Number(t.amount)>0&&
+ ["income","expense"].includes(t.type))
+ .map(t=>({...t,amount:Number(t.amount),date:t.date||new Date().toISOString().slice(0,10)}));
+
+let budget=Number(localStorage.getItem("budget")||0);
+let currency=localStorage.getItem("currency")||"INR";
+let lang=localStorage.getItem("lang")||"en";
+let editingId=null;
+
+const translations={
+ en:{
+ subtitle:"Manage your money smartly",dashboard:"Dashboard",
+ income:"Total Income",expense:"Total Expenses",balance:"Balance",
+ saving:"Savings Rate",add:"➕ Add Transaction",name:"Transaction Name",
+ amount:"Amount",addBtn:"Add Transaction",editBtn:"Update Transaction",
+ cancel:"Cancel Edit",budget:"🎯 Monthly Budget",budgetPlaceholder:"Set Monthly Budget",
+ budgetBtn:"Save Budget",report:"📊 Reports",allMonths:"All Months",
+ allYears:"All Years",category:"Expenses by Category",history:"📋 Transaction History",
+ search:"Search transactions...",allTypes:"All Types",nameHead:"Name",
+ typeHead:"Type",catHead:"Category",dateHead:"Date",amountHead:"Amount",
+ action:"Action",data:"⚙️ Data Management",backup:"Backup JSON",
+ clear:"Delete All Data",info:"Your data is saved in this browser.",
+ empty:"No transactions found",saved:"Transaction saved successfully!",
+ deleted:"Delete this transaction?",clearConfirm:"Delete all transactions and budget?",
+ noBudget:"No budget set",spent:"Spent",remaining:"Remaining",
+ over:"Budget exceeded by",incomeType:"Income",expenseType:"Expense",
+ other:"Other",edit:"Edit",delete:"Delete",monthIncome:"Period Income",
+ monthExpense:"Period Expenses",monthBalance:"Period Balance",
+ lang:"हिंदी",budgetSaved:"Budget saved!",importSuccess:"CSV imported successfully!",
+ importError:"Could not import CSV file."
+ },
+ hi:{
+ subtitle:"अपने पैसों को स्मार्ट तरीके से मैनेज करें",dashboard:"डैशबोर्ड",
+ income:"कुल आय",expense:"कुल खर्च",balance:"बैलेंस",
+ saving:"बचत प्रतिशत",add:"➕ नया लेन-देन",name:"लेन-देन का नाम",
+ amount:"राशि",addBtn:"लेन-देन जोड़ें",editBtn:"अपडेट करें",
+ cancel:"एडिट रद्द करें",budget:"🎯 मासिक बजट",budgetPlaceholder:"मासिक बजट डालें",
+ budgetBtn:"बजट सेव करें",report:"📊 रिपोर्ट",allMonths:"सभी महीने",
+ allYears:"सभी साल",category:"कैटेगरी के अनुसार खर्च",history:"📋 लेन-देन हिस्ट्री",
+ search:"लेन-देन खोजें...",allTypes:"सभी प्रकार",nameHead:"नाम",
+ typeHead:"प्रकार",catHead:"कैटेगरी",dateHead:"तारीख",amountHead:"राशि",
+ action:"एक्शन",data:"⚙️ डेटा मैनेजमेंट",backup:"JSON बैकअप",
+ clear:"सारा डेटा हटाएँ",info:"आपका डेटा इस ब्राउज़र में सेव रहता है।",
+ empty:"कोई लेन-देन नहीं मिला",saved:"लेन-देन सफलतापूर्वक सेव हुआ!",
+ deleted:"क्या आप यह लेन-देन हटाना चाहते हैं?",clearConfirm:"सारा लेन-देन और बजट हटाएँ?",
+ noBudget:"बजट सेट नहीं है",spent:"खर्च",remaining:"बाकी",
+ over:"बजट से अधिक",incomeType:"आय",expenseType:"खर्च",
+ other:"अन्य",edit:"एडिट",delete:"हटाएँ",monthIncome:"इस अवधि की आय",
+ monthExpense:"इस अवधि का खर्च",monthBalance:"इस अवधि का बैलेंस",
+ lang:"English",budgetSaved:"बजट सेव हो गया!",importSuccess:"CSV इम्पोर्ट हो गई!",
+ importError:"CSV फाइल इम्पोर्ट नहीं हो सकी।"
+ }
+};
+
+function tr(key){return translations[lang][key]||key}
+
+function persist(){
+ localStorage.setItem("transactions",JSON.stringify(transactions));
+ localStorage.setItem("budget",String(budget));
+ localStorage.setItem("currency",currency);
+ localStorage.setItem("lang",lang);
+}
+
+function money(n){
+ try{
+ return new Intl.NumberFormat(lang==="hi"?"hi-IN":"en-IN",{
+ style:"currency",currency:currency,maximumFractionDigits:2
+ }).format(n);
+ }catch(e){return n.toFixed(2)+" "+currency}
+}
+
+function setLanguage(){
+ $("subtitle").textContent=tr("subtitle");
+ $("dashboardTitle").textContent=tr("dashboard");
+ $("incomeLabel").textContent=tr("income");
+ $("expenseLabel").textContent=tr("expense");
+ $("balanceLabel").textContent=tr("balance");
+ $("savingLabel").textContent=tr("saving");
+ $("addTitle").textContent=tr("add");
+ $("title").placeholder=tr("name");
+ $("amount").placeholder=tr("amount");
+ $("addBtn").textContent=editingId?tr("editBtn"):tr("addBtn");
+ $("cancelEdit").textContent=tr("cancel");
+ $("budgetTitle").textContent=tr("budget");
+ $("budget").placeholder=tr("budgetPlaceholder");
+ $("budgetBtn").textContent=tr("budgetBtn");
+ $("reportTitle").textContent=tr("report");
+ $("categoryTitle").textContent=tr("category");
+ $("historyTitle").textContent=tr("history");
+ $("search").placeholder=tr("search");
+ $("nameHead").textContent=tr("nameHead");
+ $("typeHead").textContent=tr("typeHead");
+ $("catHead").textContent=tr("catHead");
+ $("dateHead").textContent=tr("dateHead");
+ $("amountHead").textContent=tr("amountHead");
+ $("actionHead").textContent=tr("action");
+ $("dataTitle").textContent=tr("data");
+ $("backupBtn").textContent=tr("backup");
+ $("clearBtn").textContent=tr("clear");
+ $("dataInfo").textContent=tr("info");
+ $("langBtn").textContent=tr("lang");
+ $("reportMonth").options[0].text=tr("allMonths");
+ $("reportYear").options[0].text=tr("allYears");
+ $("filterType").options[0].text=tr("allTypes");
+ $("filterType").options[1].text=tr("incomeType");
+ $("filterType").options[2].text=tr("expenseType");
+ ["Other","Food","Shopping","Travel","Bills","Education","Health","Salary","Business","Entertainment"].forEach((c,i)=>{
+ $("category").options[i].text=lang==="hi"?
+ ["अन्य","खाना","खरीदारी","यात्रा","बिल","शिक्षा","स्वास्थ्य","वेतन","व्यापार","मनोरंजन"][i]:c;
+ });
+}
+
+function toggleLanguage(){
+ lang=lang==="en"?"hi":"en";
+ persist();setLanguage();render();
+}
+
+function toggleDark(){
+ document.body.classList.toggle("dark");
+ localStorage.setItem("dark",document.body.classList.contains("dark")?"1":"0");
+}
+
+function saveSettings(){
+ currency=$("currency").value;
+ persist();render();
+}
+
+function cancelEditing(){
+ editingId=null;
+ $("form").reset();
+ $("date").value=new Date().toISOString().slice(0,10);
+ $("addBtn").textContent=tr("addBtn");
+ $("cancelEdit").classList.add("hidden");
+}
+
+$("form").addEventListener("submit",e=>{
+ e.preventDefault();
+ const title=$("title").value.trim();
+ const amount=Number($("amount").value);
+ if(!title||!Number.isFinite(amount)||amount<=0){
+ alert("Please enter valid details.");return;
+ }
+ const data={
+ title,amount,type:$("type").value,
+ category:$("category").value,
+ date:$("date").value
+ };
+ if(!data.date)return;
+ if(editingId!==null){
+ const index=transactions.findIndex(t=>t.id===editingId);
+ if(index!==-1)transactions[index]={...transactions[index],...data};
+ }else{
+ transactions.push({id:Date.now().toString()+"-"+Math.random().toString(36).slice(2),...data});
+ }
+ cancelEditing();
+ persist();render();
+ $("message").textContent=tr("saved");
+});
+
+function editTransaction(id){
+ const t=transactions.find(x=>x.id===id);
+ if(!t)return;
+ editingId=id;
+ $("title").value=t.title;
+ $("amount").value=t.amount;
+ $("type").value=t.type;
+ $("category").value=t.category||"Other";
+ $("date").value=t.date;
+ $("addBtn").textContent=tr("editBtn");
+ $("cancelEdit").classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteTransaction(id){
+ if(!confirm(tr("deleted")))return;
+ transactions=transactions.filter(t=>t.id!==id);
+ persist();render();
+}
+
+function render(){
+ const totalIncome=transactions.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+ const totalExpense=transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+ $("income").textContent=money(totalIncome);
+ $("expense").textContent=money(totalExpense);
+ $("balance").textContent=money(totalIncome-totalExpense);
+ $("saving").textContent=(totalIncome?((totalIncome-totalExpense)/totalIncome*100):0).toFixed(1)+"%";
+
+ const months=[...new Set(transactions.map(t=>(t.date||"").slice(0,7)).filter(Boolean))].sort().reverse();
+ const years=[...new Set(transactions.map(t=>(t.date||"").slice(0,4)).filter(Boolean))].sort().reverse();
+ const oldMonth=$("reportMonth").value;
+ const oldYear=$("reportYear").value;
+
+ $("reportMonth").innerHTML=`<option value="all">${tr("allMonths")}</option>`+
+ months.map(m=>`<option value="${m}">${m}</option>`).join("");
+ $("reportYear").innerHTML=`<option value="all">${tr("allYears")}</option>`+
+ years.map(y=>`<option value="${y}">${y}</option>`).join("");
+
+ if(months.includes(oldMonth)||oldMonth==="all")$("reportMonth").value=oldMonth;
+ if(years.includes(oldYear)||oldYear==="all")$("reportYear").value=oldYear;
+
+ const selectedMonth=$("reportMonth").value;
+ const selectedYear=$("reportYear").value;
+
+ const report=transactions.filter(t=>
+ (selectedMonth==="all"||(t.date||"").startsWith(selectedMonth))&&
+ (selectedYear==="all"||(t.date||"").startsWith(selectedYear))
+ );
+
+ const ri=report.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+ const re=report.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+
+ $("reportIncome").textContent=tr("monthIncome")+": "+money(ri);
+ $("reportExpense").textContent=tr("monthExpense")+": "+money(re);
+ $("reportBalance").textContent=tr("monthBalance")+": "+money(ri-re);
+
+ const cats={};
+ report.filter(t=>t.type==="expense").forEach(t=>{
+ const c=t.category||"Other";cats[c]=(cats[c]||0)+t.amount;
+ });
+ $("categoryReport").innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>
+ `<p>${escapeHTML(c)} — ${money(v)}</p>
+ <div class="progress"><div class="bar" style="width:${re?Math.min(100,v/re*100):0}%"></div></div>`
+ ).join("")||`<p class="small">${tr("empty")}</p>`;
+
+ const spent=transactions.filter(t=>t.type==="expense"&&(t.date||"").startsWith(new Date().toISOString().slice(0,7))).reduce((s,t)=>s+t.amount,0);
+ if(budget>0){
+ const percentage=spent/budget*100;
+ $("budgetInfo").textContent=tr("spent")+": "+money(spent)+" | "+
+ (spent>budget?tr("over")+" "+money(spent-budget):tr("remaining")+" "+money(budget-spent));
+ $("budgetBar").style.width=Math.min(100,percentage)+"%";
+ $("budgetBar").style.background=percentage>100?"#ef4444":"#2563eb";
+ }else{
+ $("budgetInfo").textContent=tr("noBudget");
+ $("budgetBar").style.width="0%";
+ }
+
+ const search=$("search").value.toLowerCase();
+ const filter=$("filterType").value;
+ const filtered=transactions.filter(t=>
+ (t.title+" "+(t.category||"")).toLowerCase().includes(search)&&
+ (filter==="all"||t.type===filter)
+ ).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+
+ $("list").innerHTML="";
+ filtered.forEach(t=>{
+ const trElement=document.createElement("tr");
+ const values=[t.title,t.type==="income"?tr("incomeType"):tr("expenseType"),t.category||"Other",t.date,money(t.amount)];
+ values.forEach(v=>{
+ const td=document.createElement("td");
+ td.textContent=v;
+ trElement.appendChild(td);
+ });
+ const action=document.createElement("td");
+ const edit=document.createElement("button");
+ edit.className="edit";edit.textContent=tr("edit");
+ edit.onclick=()=>editTransaction(t.id);
+ const del=document.createElement("button");
+ del.className="delete";del.textContent=tr("delete");
+ del.onclick=()=>deleteTransaction(t.id);
+ action.append(edit,del);trElement.appendChild(action);
+ $("list").appendChild(trElement);
+ });
+ $("empty").textContent=filtered.length?"":tr("empty");
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+$("budgetForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const n=Number($("budget").value);
+ if(!Number.isFinite(n)||n<0)return;
+ budget=n;persist();render();
+ $("budgetInfo").textContent=tr("budgetSaved");
+});
+
+function download(name,content,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=name;a.click();
+ URL.revokeObjectURL(url);
+}
+
+function csvCell(v){
+ return '"'+String(v??"").replace(/"/g,'""')+'"';
+}
+
+function exportCSV(){
+ const rows=[["Name","Amount","Type","Category","Date"],
+ ...transactions.map(t=>[t.title,t.amount,t.type,t.category,t.date])];
+ download("expense-report.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+}
+
+function parseCSV(text){
+ const rows=[];let row=[],cell="",quoted=false;
+ for(let i=0;i<text.length;i++){
+ const c=text[i];
+ if(c==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++}
+ else if(c==='"'){quoted=!quoted}
+ else if(c===','&&!quoted){row.push(cell);cell=""}
+ else if((c==="\n"||c==="\r")&&!quoted){
+ if(c==="\r"&&text[i+1]==="\n")i++;
+ row.push(cell);if(row.some(x=>x!==""))rows.push(row);
+ row=[];cell="";
+ }else cell+=c;
+ }
+ row.push(cell);if(row.some(x=>x!==""))rows.push(row);
+ return rows;
+}
+
+function importCSV(event){
+ const file=event.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+ try{
+ const rows=parseCSV(String(reader.result).replace(/^\uFEFF/,""));
+ if(rows.length<2)throw Error("Empty CSV");
+ const headers=rows.shift().map(x=>x.trim().toLowerCase());
+ const get=(r,key)=>r[headers.indexOf(key)];
+ const imported=rows.map(r=>{
+ const title=get(r,"name");
+ const amount=Number(get(r,"amount"));
+ const type=get(r,"type");
+ if(!title||!Number.isFinite(amount)||amount<=0||!["income","expense"].includes(type))return null;
+ return {id:Date.now()+"-"+Math.random().toString(36).slice(2),
+ title,amount,type,category:get(r,"category")||"Other",
+ date:get(r,"date")||new Date().toISOString().slice(0,10)};
+ }).filter(Boolean);
+ if(!imported.length)throw Error("No valid rows");
+ transactions.push(...imported);persist();render();
+ alert(tr("importSuccess"));
+ }catch(e){alert(tr("importError"))}
+ event.target.value="";
+ };
+ reader.readAsText(file);
+}
+
+function backupData(){
+ download("expense-backup.json",JSON.stringify({transactions,budget,currency},null,2),"application/json");
+}
+
+function clearAll(){
+ if(!confirm(tr("clearConfirm")))return;
+ transactions=[];budget=0;cancelEditing();persist();render();
+}
+
+$("date").value=new Date().toISOString().slice(0,10);
+$("currency").value=currency;
+$("budget").value=budget||"";
+if(localStorage.getItem("dark")==="1")document.body.classList.add("dark");
+setLanguage();
+render();
+persist();
+</script>
+</body>
+</html>
